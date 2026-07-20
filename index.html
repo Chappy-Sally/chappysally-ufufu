@@ -1,1 +1,596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
 
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  >
+
+  <title>チャッピー＆サリーのしあわせ数字くじ</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family:
+        "Hiragino Kaku Gothic ProN",
+        "Yu Gothic",
+        sans-serif;
+      color: #6b4423;
+      background:
+        radial-gradient(
+          circle at top,
+          #fff8d8 0%,
+          #ffe9b8 35%,
+          #ffd3ae 70%,
+          #f8b9aa 100%
+        );
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    .app {
+      width: min(100%, 520px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding:
+        calc(18px + env(safe-area-inset-top))
+        16px
+        calc(30px + env(safe-area-inset-bottom));
+      text-align: center;
+    }
+
+    .title {
+      margin: 5px 0 4px;
+      font-size: clamp(25px, 7vw, 34px);
+      line-height: 1.35;
+      color: #8b4d23;
+      text-shadow:
+        0 2px 0 #ffffff,
+        0 4px 8px rgba(135, 75, 35, 0.15);
+    }
+
+    .subtitle {
+      margin: 0 0 15px;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #865b3c;
+    }
+
+    .image-card {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      margin: 0 auto 16px;
+      border: 4px solid rgba(255, 255, 255, 0.9);
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 12px 30px rgba(116, 69, 34, 0.2),
+        inset 0 0 25px rgba(255, 255, 255, 0.5);
+    }
+
+    .main-image {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      transition:
+        opacity 0.3s ease,
+        transform 0.3s ease;
+    }
+
+    .main-image.changing {
+      opacity: 0.5;
+      transform: scale(1.03);
+    }
+
+    .number-area {
+      padding: 18px 12px;
+      border: 3px solid rgba(255, 255, 255, 0.8);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.68);
+      box-shadow:
+        0 8px 22px rgba(127, 74, 36, 0.16),
+        inset 0 0 18px rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(6px);
+    }
+
+    .message {
+      min-height: 28px;
+      margin: 0 0 14px;
+      font-size: 17px;
+      font-weight: bold;
+      line-height: 1.5;
+      color: #8a4d28;
+    }
+
+    .numbers {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+      width: 100%;
+      margin: 0 auto 18px;
+    }
+
+    .number-ball {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1 / 1;
+      border: 3px solid rgba(255, 255, 255, 0.95);
+      border-radius: 50%;
+      background:
+        radial-gradient(
+          circle at 35% 28%,
+          #ffffff 0%,
+          #fff6a8 22%,
+          #ffc84c 58%,
+          #ec8b20 100%
+        );
+      box-shadow:
+        0 5px 10px rgba(150, 84, 24, 0.25),
+        inset 0 3px 8px rgba(255, 255, 255, 0.75);
+      color: #7f431d;
+      font-size: clamp(18px, 5vw, 25px);
+      font-weight: 900;
+      opacity: 0.45;
+      transform: scale(0.88);
+      transition:
+        transform 0.25s ease,
+        opacity 0.25s ease;
+    }
+
+    .number-ball.show {
+      opacity: 1;
+      transform: scale(1);
+      animation: pop 0.45s ease both;
+    }
+
+    .number-ball:nth-child(2) {
+      background:
+        radial-gradient(circle at 35% 28%, #ffffff, #ffd0cf 25%, #ff7770 65%, #e84848);
+    }
+
+    .number-ball:nth-child(3) {
+      background:
+        radial-gradient(circle at 35% 28%, #ffffff, #ccefff 25%, #61bdec 65%, #378ed3);
+    }
+
+    .number-ball:nth-child(4) {
+      background:
+        radial-gradient(circle at 35% 28%, #ffffff, #dbf9c6 25%, #88d865 65%, #55aa45);
+    }
+
+    .number-ball:nth-child(5) {
+      background:
+        radial-gradient(circle at 35% 28%, #ffffff, #ead7ff 25%, #b487e8 65%, #8852c7);
+    }
+
+    .number-ball:nth-child(6) {
+      background:
+        radial-gradient(circle at 35% 28%, #ffffff, #ffd8ac 25%, #ff9d4d 65%, #e66b28);
+    }
+
+    @keyframes pop {
+      0% {
+        transform: scale(0.3) rotate(-15deg);
+      }
+
+      65% {
+        transform: scale(1.18) rotate(4deg);
+      }
+
+      100% {
+        transform: scale(1) rotate(0);
+      }
+    }
+
+    .draw-button {
+      width: 100%;
+      padding: 15px 18px;
+      border: 0;
+      border-radius: 999px;
+      background:
+        linear-gradient(
+          135deg,
+          #ff8a49,
+          #ff5f70,
+          #e94fa1
+        );
+      box-shadow:
+        0 7px 0 #b93f63,
+        0 12px 20px rgba(174, 54, 93, 0.25);
+      color: #ffffff;
+      font-size: 19px;
+      font-weight: bold;
+      cursor: pointer;
+      transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease;
+    }
+
+    .draw-button:active {
+      transform: translateY(5px);
+      box-shadow:
+        0 2px 0 #b93f63,
+        0 6px 12px rgba(174, 54, 93, 0.2);
+    }
+
+    .draw-button:disabled {
+      cursor: wait;
+      opacity: 0.75;
+    }
+
+    .sub-buttons {
+      display: flex;
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .sub-button {
+      flex: 1;
+      padding: 11px 8px;
+      border: 2px solid #efaa6f;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: #8a542c;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .sub-button:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    .note {
+      margin: 18px 5px 0;
+      font-size: 12px;
+      line-height: 1.7;
+      color: #956c4d;
+    }
+
+    .sparkle {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      font-size: 25px;
+      animation: sparkle-fall 1.5s ease-out forwards;
+    }
+
+    @keyframes sparkle-fall {
+      0% {
+        opacity: 1;
+        transform:
+          translateY(-15px)
+          rotate(0deg)
+          scale(0.6);
+      }
+
+      100% {
+        opacity: 0;
+        transform:
+          translateY(180px)
+          rotate(240deg)
+          scale(1.3);
+      }
+    }
+
+    @media (max-width: 370px) {
+      .app {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      .numbers {
+        gap: 4px;
+      }
+
+      .number-ball {
+        border-width: 2px;
+        font-size: 17px;
+      }
+
+      .sub-button {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+
+    <h1 class="title">
+      チャッピー＆サリーの<br>
+      しあわせ数字くじ
+    </h1>
+
+    <p class="subtitle">
+      ボタンを押して、今日の6つを選んでみよう🤭🌈
+    </p>
+
+    <section class="image-card">
+      <img
+        id="mainImage"
+        class="main-image"
+        src="image/kuji/kuji_garapon.png"
+        alt="チャッピーとサリーの数字くじ"
+      >
+    </section>
+
+    <section class="number-area">
+
+      <p id="message" class="message">
+        どんな数字が出るかな〜🤭
+      </p>
+
+      <div id="numbers" class="numbers">
+        <div class="number-ball">？</div>
+        <div class="number-ball">？</div>
+        <div class="number-ball">？</div>
+        <div class="number-ball">？</div>
+        <div class="number-ball">？</div>
+        <div class="number-ball">？</div>
+      </div>
+
+      <button
+        id="drawButton"
+        class="draw-button"
+        type="button"
+      >
+        しあわせ数字を選ぶ 🎰✨
+      </button>
+
+      <div class="sub-buttons">
+
+        <button
+          id="copyButton"
+          class="sub-button"
+          type="button"
+          disabled
+        >
+          数字をコピー
+        </button>
+
+        <button
+          id="bigButton"
+          class="sub-button"
+          type="button"
+          disabled
+        >
+          当たった気分🤣
+        </button>
+
+      </div>
+
+    </section>
+
+    <p class="note">
+      このアプリは数字選びを楽しむためのお遊びです😊<br>
+      当選を保証するものではありません。
+    </p>
+
+  </main>
+
+  <script>
+    const MIN_NUMBER = 1;
+    const MAX_NUMBER = 43;
+    const SELECT_COUNT = 6;
+
+    const imagePaths = {
+      garapon: "image/kuji/kuji_garapon.png",
+      wakuwaku: "image/kuji/kuji_wakuwaku.png",
+      yattar: "image/kuji/kuji_yattar.png",
+      big: "image/kuji/kuji_big.png"
+    };
+
+    const mainImage = document.getElementById("mainImage");
+    const message = document.getElementById("message");
+    const drawButton = document.getElementById("drawButton");
+    const copyButton = document.getElementById("copyButton");
+    const bigButton = document.getElementById("bigButton");
+    const numberBalls = document.querySelectorAll(".number-ball");
+
+    let selectedNumbers = [];
+    let drawing = false;
+
+    function wait(milliseconds) {
+      return new Promise(resolve => {
+        setTimeout(resolve, milliseconds);
+      });
+    }
+
+    function changeImage(path) {
+      mainImage.classList.add("changing");
+
+      setTimeout(() => {
+        mainImage.src = path;
+        mainImage.classList.remove("changing");
+      }, 180);
+    }
+
+    function createRandomNumbers() {
+      const numberSet = new Set();
+
+      while (numberSet.size < SELECT_COUNT) {
+        const randomNumber =
+          Math.floor(
+            Math.random() * (MAX_NUMBER - MIN_NUMBER + 1)
+          ) + MIN_NUMBER;
+
+        numberSet.add(randomNumber);
+      }
+
+      return Array.from(numberSet).sort((a, b) => a - b);
+    }
+
+    function showQuestionMarks() {
+      numberBalls.forEach(ball => {
+        ball.classList.remove("show");
+        ball.textContent = "？";
+      });
+    }
+
+    function showTemporaryNumbers() {
+      numberBalls.forEach(ball => {
+        const randomNumber =
+          Math.floor(Math.random() * MAX_NUMBER) + 1;
+
+        ball.textContent = randomNumber;
+        ball.classList.add("show");
+      });
+    }
+
+    async function revealNumbers(numbers) {
+      numberBalls.forEach(ball => {
+        ball.classList.remove("show");
+        ball.textContent = "？";
+      });
+
+      for (let index = 0; index < numbers.length; index++) {
+        numberBalls[index].textContent = numbers[index];
+
+        numberBalls[index].classList.remove("show");
+
+        void numberBalls[index].offsetWidth;
+
+        numberBalls[index].classList.add("show");
+
+        await wait(230);
+      }
+    }
+
+    async function drawNumbers() {
+      if (drawing) {
+        return;
+      }
+
+      drawing = true;
+
+      drawButton.disabled = true;
+      copyButton.disabled = true;
+      bigButton.disabled = true;
+
+      drawButton.textContent = "ガラガラ中〜 🎰";
+      message.textContent = "ワクワクしながら選んでい増す🤭✨";
+
+      changeImage(imagePaths.wakuwaku);
+      showQuestionMarks();
+
+      const shuffleTimer = setInterval(() => {
+        showTemporaryNumbers();
+      }, 90);
+
+      await wait(1500);
+
+      clearInterval(shuffleTimer);
+
+      selectedNumbers = createRandomNumbers();
+
+      await revealNumbers(selectedNumbers);
+
+      changeImage(imagePaths.yattar);
+
+      message.textContent =
+        "今日の6つが決まりました〜😆🌈";
+
+      drawButton.textContent = "もう一度選ぶ 🤭";
+      drawButton.disabled = false;
+      copyButton.disabled = false;
+      bigButton.disabled = false;
+
+      createCelebration();
+
+      drawing = false;
+    }
+
+    async function copyNumbers() {
+      if (selectedNumbers.length === 0) {
+        return;
+      }
+
+      const text = selectedNumbers.join("・");
+
+      try {
+        await navigator.clipboard.writeText(text);
+
+        const originalText = copyButton.textContent;
+        copyButton.textContent = "コピーしたよ😊";
+
+        setTimeout(() => {
+          copyButton.textContent = originalText;
+        }, 1500);
+
+      } catch (error) {
+        window.prompt(
+          "こちらの数字をコピーしてね😊",
+          text
+        );
+      }
+    }
+
+    function showBigCelebration() {
+      if (selectedNumbers.length === 0) {
+        return;
+      }
+
+      changeImage(imagePaths.big);
+
+      message.textContent =
+        "当たったら一緒に大騒ぎしよう〜🤣🎉";
+
+      createCelebration(35);
+    }
+
+    function createCelebration(amount = 20) {
+      const symbols = [
+        "✨",
+        "🎉",
+        "🌈",
+        "💕",
+        "⭐",
+        "🍀"
+      ];
+
+      for (let index = 0; index < amount; index++) {
+        const sparkle = document.createElement("span");
+
+        sparkle.className = "sparkle";
+        sparkle.textContent =
+          symbols[Math.floor(Math.random() * symbols.length)];
+
+        sparkle.style.left =
+          Math.random() * 95 + "vw";
+
+        sparkle.style.top =
+          Math.random() * 45 + "vh";
+
+        sparkle.style.animationDelay =
+          Math.random() * 0.5 + "s";
+
+        document.body.appendChild(sparkle);
+
+        setTimeout(() => {
+          sparkle.remove();
+        }, 2200);
+      }
+    }
+
+    drawButton.addEventListener("click", drawNumbers);
+    copyButton.addEventListener("click", copyNumbers);
+    bigButton.addEventListener("click", showBigCelebration);
+  </script>
+
+</body>
+</html>
