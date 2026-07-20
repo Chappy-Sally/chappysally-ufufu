@@ -387,6 +387,52 @@
     const MIN_NUMBER = 1;
     const MAX_NUMBER = 43;
     const SELECT_COUNT = 6;
+    // 2025年8月のロト6・本数字の出現率
+const augustRates = {
+  1: 12.5,
+  2: 25,
+  3: 12.5,
+  4: 0,
+  5: 25,
+  6: 12.5,
+  7: 12.5,
+  8: 12.5,
+  9: 0,
+  10: 25,
+  11: 12.5,
+  12: 37.5,
+  13: 12.5,
+  14: 0,
+  15: 0,
+  16: 12.5,
+  17: 0,
+  18: 37.5,
+  19: 12.5,
+  20: 25,
+  21: 25,
+  22: 0,
+  23: 12.5,
+  24: 0,
+  25: 0,
+  26: 37.5,
+  27: 0,
+  28: 25,
+  29: 25,
+  30: 0,
+  31: 37.5,
+  32: 0,
+  33: 12.5,
+  34: 25,
+  35: 0,
+  36: 12.5,
+  37: 0,
+  38: 0,
+  39: 12.5,
+  40: 12.5,
+  41: 12.5,
+  42: 25,
+  43: 37.5
+};
 
     const imagePaths = {
   garapon: "https://raw.githubusercontent.com/Chappy-Sally/chappy-sally-images/main/kuji/kuji_garapon.png",
@@ -421,19 +467,67 @@
     }
 
     function createRandomNumbers() {
-      const numberSet = new Set();
+  const candidates = [];
 
-      while (numberSet.size < SELECT_COUNT) {
-        const randomNumber =
-          Math.floor(
-            Math.random() * (MAX_NUMBER - MIN_NUMBER + 1)
-          ) + MIN_NUMBER;
+  for (
+    let number = MIN_NUMBER;
+    number <= MAX_NUMBER;
+    number++
+  ) {
+    const rate = augustRates[number] || 0;
 
-        numberSet.add(randomNumber);
+    /*
+      全数字に基本の重み「1」をつけます。
+
+      0％    → 重み1
+      12.5％ → 重み2
+      25％   → 重み3
+      37.5％ → 重み4
+
+      よく出た数字ほど少し選ばれやすくなりますが、
+      0％の数字にも出る可能性があります。
+    */
+    const weight = 1 + rate / 12.5;
+
+    candidates.push({
+      number: number,
+      weight: weight
+    });
+  }
+
+  const selected = [];
+
+  while (selected.length < SELECT_COUNT) {
+    const totalWeight = candidates.reduce(
+      (total, candidate) => total + candidate.weight,
+      0
+    );
+
+    let randomValue = Math.random() * totalWeight;
+    let selectedIndex = 0;
+
+    for (
+      let index = 0;
+      index < candidates.length;
+      index++
+    ) {
+      randomValue -= candidates[index].weight;
+
+      if (randomValue <= 0) {
+        selectedIndex = index;
+        break;
       }
-
-      return Array.from(numberSet).sort((a, b) => a - b);
     }
+
+    selected.push(candidates[selectedIndex].number);
+
+    // 同じ数字が重ならないよう、選んだ数字を候補から外す
+    candidates.splice(selectedIndex, 1);
+  }
+
+  return selected.sort((a, b) => a - b);
+    }
+  
 
     function showQuestionMarks() {
       numberBalls.forEach(ball => {
